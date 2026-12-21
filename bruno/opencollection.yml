@@ -1,0 +1,37 @@
+opencollection: 1.0.0
+
+info:
+  name: notes-mcp
+  summary: Bruno client for the notes MCP Streamable HTTP server
+  version: "0.1.0"
+
+request:
+  headers:
+    - name: Accept
+      value: application/json, text/event-stream
+    - name: Content-Type
+      value: application/json
+  variables:
+    - name: mcpSession
+      value: ""
+    - name: noteId
+      value: ""
+
+docs:
+  content: |-
+    # notes-mcp
+
+    Start the HTTP server with `make start`, then open this folder in Bruno
+    and select the `local` environment.
+
+    Run `handshake/initialize` and `handshake/initialized` first. Later
+    requests reuse `{{mcpSession}}`. `create-note` stores the new id in
+    `{{noteId}}` for `update-note`.
+  type: text/markdown
+
+bundled: false
+extensions:
+  bruno:
+    ignore:
+      - node_modules
+      - .git

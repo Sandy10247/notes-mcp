@@ -1,0 +1,14 @@
+info:
+  name: tools
+  type: folder
+  seq: 2
+
+request:
+  headers:
+    - name: Mcp-Session-Id
+      value: "{{mcpSession}}"
+    - name: MCP-Protocol-Version
+      value: "{{mcpProtocolVersion}}"
+
+docs: |-
+  Tool calls reuse the session from handshake. Run create-note before update-note.

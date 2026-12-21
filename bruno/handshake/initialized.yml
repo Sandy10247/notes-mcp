@@ -1,0 +1,38 @@
+info:
+  name: initialized
+  type: http
+  seq: 2
+  tags:
+    - handshake
+
+http:
+  method: POST
+  url: "{{mcpUrl}}"
+  headers:
+    - name: Mcp-Session-Id
+      value: "{{mcpSession}}"
+    - name: MCP-Protocol-Version
+      value: "{{mcpProtocolVersion}}"
+  body:
+    type: json
+    data: |-
+      {
+        "jsonrpc": "2.0",
+        "method": "notifications/initialized"
+      }
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "202"
+
+docs: |-
+  Completes the handshake. This is a notification, so the server answers 202.
+
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5

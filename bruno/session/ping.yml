@@ -1,0 +1,33 @@
+info:
+  name: ping
+  type: http
+  seq: 1
+  tags:
+    - session
+
+http:
+  method: POST
+  url: "{{mcpUrl}}"
+  body:
+    type: json
+    data: |-
+      {
+        "jsonrpc": "2.0",
+        "id": 7,
+        "method": "ping"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("ping returns 200", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5

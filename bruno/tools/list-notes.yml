@@ -1,0 +1,64 @@
+info:
+  name: list-notes
+  type: http
+  seq: 4
+  tags:
+    - tools
+
+http:
+  method: POST
+  url: "{{mcpUrl}}"
+  body:
+    type: json
+    data: |-
+      {
+        "jsonrpc": "2.0",
+        "id": 5,
+        "method": "tools/call",
+        "params": {
+          "name": "list_notes",
+          "arguments": {
+            "limit": 20,
+            "offset": 0
+          }
+        }
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        function mcpPayload() {
+          const body = res.getBody();
+          if (body && typeof body === "object" && (body.result || body.error)) {
+            return body;
+          }
+          const text = typeof body === "string" ? body : "";
+          const lines = text.split(/\r?\n/);
+          for (const line of lines) {
+            if (line.startsWith("data:")) {
+              const payload = line.slice(5).trim();
+              if (payload) {
+                return JSON.parse(payload);
+              }
+            }
+          }
+          return body;
+        }
+
+        test("list_notes returns 200", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("list_notes returns an array", function () {
+          const result = mcpPayload().result;
+          expect(result.isError).to.not.equal(true);
+          expect(result.structuredContent.notes).to.be.an("array");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5

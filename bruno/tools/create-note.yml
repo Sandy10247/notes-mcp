@@ -1,0 +1,90 @@
+info:
+  name: create-note
+  type: http
+  seq: 3
+  tags:
+    - tools
+
+http:
+  method: POST
+  url: "{{mcpUrl}}"
+  body:
+    type: json
+    data: |-
+      {
+        "jsonrpc": "2.0",
+        "id": 4,
+        "method": "tools/call",
+        "params": {
+          "name": "create_note",
+          "arguments": {
+            "title": "Bruno note",
+            "body": "created from Bruno"
+          }
+        }
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        function mcpPayload() {
+          const body = res.getBody();
+          if (body && typeof body === "object" && (body.result || body.error)) {
+            return body;
+          }
+          const text = typeof body === "string" ? body : "";
+          const lines = text.split(/\r?\n/);
+          for (const line of lines) {
+            if (line.startsWith("data:")) {
+              const payload = line.slice(5).trim();
+              if (payload) {
+                return JSON.parse(payload);
+              }
+            }
+          }
+          return body;
+        }
+
+        const result = mcpPayload().result;
+        const note = result && result.structuredContent && result.structuredContent.note;
+        if (note && note.id) {
+          bru.setVar("noteId", note.id);
+        }
+    - type: tests
+      code: |-
+        function mcpPayload() {
+          const body = res.getBody();
+          if (body && typeof body === "object" && (body.result || body.error)) {
+            return body;
+          }
+          const text = typeof body === "string" ? body : "";
+          const lines = text.split(/\r?\n/);
+          for (const line of lines) {
+            if (line.startsWith("data:")) {
+              const payload = line.slice(5).trim();
+              if (payload) {
+                return JSON.parse(payload);
+              }
+            }
+          }
+          return body;
+        }
+
+        test("create_note returns 200", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("create_note stores a note id", function () {
+          const result = mcpPayload().result;
+          expect(result.isError).to.not.equal(true);
+          expect(result.structuredContent.note.id).to.be.a("string");
+          expect(result.structuredContent.note.title).to.equal("Bruno note");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5

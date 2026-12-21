@@ -1,0 +1,62 @@
+info:
+  name: version
+  type: http
+  seq: 2
+  tags:
+    - tools
+
+http:
+  method: POST
+  url: "{{mcpUrl}}"
+  body:
+    type: json
+    data: |-
+      {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "method": "tools/call",
+        "params": {
+          "name": "version",
+          "arguments": {}
+        }
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        function mcpPayload() {
+          const body = res.getBody();
+          if (body && typeof body === "object" && (body.result || body.error)) {
+            return body;
+          }
+          const text = typeof body === "string" ? body : "";
+          const lines = text.split(/\r?\n/);
+          for (const line of lines) {
+            if (line.startsWith("data:")) {
+              const payload = line.slice(5).trim();
+              if (payload) {
+                return JSON.parse(payload);
+              }
+            }
+          }
+          return body;
+        }
+
+        test("version returns 200", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("version tool succeeds", function () {
+          const result = mcpPayload().result;
+          expect(result.isError).to.not.equal(true);
+          expect(result.structuredContent.name).to.equal("notes-mcp");
+          expect(result.structuredContent.version).to.be.a("string");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5

@@ -1,0 +1,7 @@
+info:
+  name: handshake
+  type: folder
+  seq: 1
+
+docs: |-
+  Run initialize, then initialized, before any tool request.
