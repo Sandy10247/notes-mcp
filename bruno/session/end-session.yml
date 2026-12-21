@@ -1,0 +1,28 @@
+info:
+  name: end-session
+  type: http
+  seq: 2
+  tags:
+    - session
+
+http:
+  method: DELETE
+  url: "{{mcpUrl}}"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("the server ends the session, or says it does not support that", function () {
+          expect([200, 204, 405]).to.include(res.getStatus());
+        });
+
+docs: |-
+  Ends the current MCP session. Run handshake again before more tool calls.
+
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5

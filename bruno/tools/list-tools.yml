@@ -1,0 +1,59 @@
+info:
+  name: list-tools
+  type: http
+  seq: 1
+  tags:
+    - tools
+
+http:
+  method: POST
+  url: "{{mcpUrl}}"
+  body:
+    type: json
+    data: |-
+      {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "tools/list"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        function mcpPayload() {
+          const body = res.getBody();
+          if (body && typeof body === "object" && (body.result || body.error)) {
+            return body;
+          }
+          const text = typeof body === "string" ? body : "";
+          const lines = text.split(/\r?\n/);
+          for (const line of lines) {
+            if (line.startsWith("data:")) {
+              const payload = line.slice(5).trim();
+              if (payload) {
+                return JSON.parse(payload);
+              }
+            }
+          }
+          return body;
+        }
+
+        test("tools/list returns 200", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("notes tools are offered", function () {
+          const names = mcpPayload().result.tools.map((tool) => tool.name);
+          expect(names).to.include("create_note");
+          expect(names).to.include("update_note");
+          expect(names).to.include("list_notes");
+          expect(names).to.include("version");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5

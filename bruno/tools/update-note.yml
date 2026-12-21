@@ -1,0 +1,69 @@
+info:
+  name: update-note
+  type: http
+  seq: 5
+  tags:
+    - tools
+
+http:
+  method: POST
+  url: "{{mcpUrl}}"
+  body:
+    type: json
+    data: |-
+      {
+        "jsonrpc": "2.0",
+        "id": 6,
+        "method": "tools/call",
+        "params": {
+          "name": "update_note",
+          "arguments": {
+            "id": "{{noteId}}",
+            "title": "Bruno note updated",
+            "body": "updated from Bruno"
+          }
+        }
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        function mcpPayload() {
+          const body = res.getBody();
+          if (body && typeof body === "object" && (body.result || body.error)) {
+            return body;
+          }
+          const text = typeof body === "string" ? body : "";
+          const lines = text.split(/\r?\n/);
+          for (const line of lines) {
+            if (line.startsWith("data:")) {
+              const payload = line.slice(5).trim();
+              if (payload) {
+                return JSON.parse(payload);
+              }
+            }
+          }
+          return body;
+        }
+
+        test("update_note returns 200", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("update_note changes the created note", function () {
+          const result = mcpPayload().result;
+          expect(result.isError).to.not.equal(true);
+          expect(result.structuredContent.note.id).to.equal(bru.getVar("noteId"));
+          expect(result.structuredContent.note.title).to.equal("Bruno note updated");
+        });
+
+docs: |-
+  Run create-note first so `{{noteId}}` is set.
+
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5

@@ -1,0 +1,11 @@
+info:
+  name: session
+  type: folder
+  seq: 3
+
+request:
+  headers:
+    - name: Mcp-Session-Id
+      value: "{{mcpSession}}"
+    - name: MCP-Protocol-Version
+      value: "{{mcpProtocolVersion}}"

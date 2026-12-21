@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "notes": {
+      "type": "stdio",
+      "command": "${workspaceFolder}/bin/notes-mcp",
+      "args": ["serve"],
+      "envFile": "${workspaceFolder}/.env"
+    }
+  }
+}

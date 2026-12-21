@@ -1,0 +1,78 @@
+info:
+  name: initialize
+  type: http
+  seq: 1
+  tags:
+    - handshake
+
+http:
+  method: POST
+  url: "{{mcpUrl}}"
+  body:
+    type: json
+    data: |-
+      {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "initialize",
+        "params": {
+          "protocolVersion": "{{mcpProtocolVersion}}",
+          "capabilities": {},
+          "clientInfo": {
+            "name": "bruno",
+            "version": "1.0.0"
+          }
+        }
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        const sessionId = res.getHeader("mcp-session-id");
+        if (sessionId) {
+          bru.setVar("mcpSession", sessionId);
+        }
+    - type: tests
+      code: |-
+        function mcpPayload() {
+          const body = res.getBody();
+          if (body && typeof body === "object" && (body.result || body.error)) {
+            return body;
+          }
+          const text = typeof body === "string" ? body : "";
+          const lines = text.split(/\r?\n/);
+          for (const line of lines) {
+            if (line.startsWith("data:")) {
+              const payload = line.slice(5).trim();
+              if (payload) {
+                return JSON.parse(payload);
+              }
+            }
+          }
+          return body;
+        }
+
+        test("initialize returns 200", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("server assigns a session id", function () {
+          expect(res.getHeader("mcp-session-id")).to.be.a("string");
+        });
+
+        test("server identifies itself as notes-mcp", function () {
+          const result = mcpPayload().result;
+          expect(result.serverInfo.name).to.equal("notes-mcp");
+          expect(result.protocolVersion).to.be.a("string");
+        });
+
+docs: |-
+  First MCP message. Saves `Mcp-Session-Id` as `mcpSession`.
+
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
